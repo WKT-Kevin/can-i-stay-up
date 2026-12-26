@@ -1,0 +1,44 @@
+name: Tonight
+on:
+  schedule:
+    - cron: '17 9,13 * * *'
+  workflow_dispatch:
+    inputs:
+      send:
+        description: Send via ServerChan Turbo
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: tonight
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v
+      - name: Check fixtures
+        env:
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          SEND: ${{ github.event_name == 'schedule' || inputs.send }}
+        run: |
+          if [ "$SEND" = true ]; then
+            python3 monitor.py --send
+          else
+            python3 monitor.py | sed -n '1p'
+          fi
+        shell: bash
+      - name: Record successful deliveries
+        run: |
+          if ! git diff --quiet -- state.json; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add state.json
+            git commit -m 'Update delivery fingerprints'
+            git push
+          fi
