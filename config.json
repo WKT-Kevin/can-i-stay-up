@@ -1,0 +1,7 @@
+{
+  "teams": [],
+  "wake_up": "07:30",
+  "min_sleep_hours": 6,
+  "match_minutes": 120,
+  "overrides": {}
+}
